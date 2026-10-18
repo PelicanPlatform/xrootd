@@ -10,6 +10,7 @@
 #include "XrdSys/XrdSysPthread.hh"
 
 #include <atomic>
+#include <chrono>
 #include <ctime>
 #include <list>
 #include <set>
@@ -166,7 +167,13 @@ class ResourceMonitor
       if (cinfo_stat.st_mtime > u.m_LastCloseTime) u.m_LastCloseTime = cinfo_stat.st_mtime;
    }
 
-   void process_inter_dir_scan_open_requests(FsTraversal &fst);
+   // Open requests are serviced from the scan thread at most this often; an open
+   // waits for roughly this long (plus the time to scan its own directory).
+   static constexpr std::chrono::milliseconds s_dir_scan_check_interval{100};
+   std::chrono::steady_clock::time_point      m_dir_scan_last_check;
+
+   void check_inter_dir_scan_open_requests();
+   void process_inter_dir_scan_open_requests();
    void count_released_open(const LfnCondRecord &lcr);
    void report_dir_scan_wait();
    void cross_check_or_process_oob_lfn(const std::string &lfn, FsTraversal &fst);
